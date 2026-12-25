@@ -5,7 +5,7 @@
 > prompt-by-prompt history is in [`docs/SESSION_LOG.md`](docs/SESSION_LOG.md).
 > **Update both files in the same commit as any change you push** (rules in [`CLAUDE.md`](CLAUDE.md)).
 
-Last updated: 2026-10-27 14:45 (session 1; 2.1.0 merged to main) (session 1 part 2, Claude Code cloud session `session_01YMAAefrrzE187RmbqyseJo`)
+Last updated: 2026-12-25 08:45 (session 3, from the owner's Baja75 chat: website time zone question, branch `web-visitor-time-zone`)
 
 ## 0. Taking over? Start here
 
@@ -160,6 +160,7 @@ Resources/Server/PlayerCounter/data/
 | D31 | Time zone = St George, Utah (US Mountain): plugin `utc_offset_hours` -7 + `dst` "us" (new US/EU DST rules in Lua, `time_zone_name`); website shows all times in `America/Denver` for every visitor (`display_time_zone`). Both preset in the owner's zips (server zip now ships `data/config.json`; re-extracting it overwrites that file). | Owner's request (2026-10-27); a fixed offset would be an hour off half the year. |
 | D32 | Website shows times in each visitor's own time zone (`display_time_zone` empty in the owner's config.php); the plugin calendar stays St George, Utah (heatmap labelled with it). Supersedes the website half of D31. | Owner's request (2026-10-27 13:57). |
 | D33 | Every time on the website follows the visitor's zone: graph, peak, updated, heatmap (rotated in the browser from the server calendar), leaderboard last-seen dates (api.php sends full UTC timestamps). Only Today/month/year totals use the server calendar and the page says so. | Owner's request (2026-10-27 14:11). |
+| D34 | The website starts in St George, Utah time (`base_time_zone`, default in `lib.php`, so existing `config.php` files need no change) and asks each visitor whether to show their own time zone; remembered in localStorage, changeable in the footer. Uses the browser's time zone, not geolocation: coordinates would still need a zone lookup and a permission prompt, and the browser already knows the zone. Supersedes the default in D32/D33; the conversions of D33 stay. | Owner's request (2026-12-25 08:27). |
 
 ## 6. Open items / next steps
 
@@ -173,6 +174,8 @@ Resources/Server/PlayerCounter/data/
 8. Remaining roadmap (research doc): BeamJoy race/event stats, better retention measures (second-session return, day-7/30, cohorts, activity labels), vehicle/mod usage stats, network-wide totals, milestone posts and offline role ping, player profiles + `/stats <player>`, friend alerts, scheduled messages, privacy tools, public stats page; plus improvements: split `joins.csv` monthly, move player records out of `stats.json`, DST-aware calendar, uptime/unclean-shutdown tracking, public server list fallback in the Discord script.
 9. Possible: add vanilla names for more BeamNG models / Baja75 mod vehicles in `VEHICLE_NAMES` or the config's `vehicle_names`.
 10. Possible: per-server channel/thread support already exists (`webhook_url` per server, `thread_id` query kept); not tested on real Discord threads.
+11. **Live site is behind the repo** (found 2026-12-25): its `app.js`/`api.php` were the build before D33 (heatmap in St George time, dates without time). `stats-site-time-zone-update.zip` (all site files except `config.php` and data) was sent to the owner; check https://stats.baja75series.org after the upload.
+12. PR #5 (`web-player-search`) is still open; it also touches `index.html`, `app.js`, `style.css`.
 
 ## 7. How to verify after any change
 

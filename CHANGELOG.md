@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **Website time zone:** the page starts in St George, Utah time and asks each visitor whether to show their own local time (taken from the browser; no location permission). The answer is remembered in that browser and can be changed at the bottom of the page. Every label names the UTC offset. New optional settings `base_time_zone` / `base_time_zone_name` in `config.php`; `base_time_zone` empty = local time at once, without asking. `display_time_zone` still fixes one zone for everyone.
+
 ## 2.1.0 (2026-10-27)
 
 ### Added

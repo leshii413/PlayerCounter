@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&family=Big+Shoulders+Display:wght@600;800;900&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261225">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='22' rx='4' fill='%23F2C230' stroke='%231D2522' stroke-width='2.5'/%3E%3Ctext x='16' y='22' font-family='Arial Black,Arial' font-weight='900' font-size='15' text-anchor='middle' fill='%231D2522'%3E75%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -18,6 +18,8 @@
       <p class="updated" id="updated" aria-live="polite">Loading…</p>
     </div>
   </header>
+
+  <div class="wrap zone-ask" id="zone-ask" role="region" aria-label="Time zone" hidden></div>
 
   <main>
     <section class="wrap plates-section" aria-labelledby="now-heading">
@@ -38,10 +40,11 @@
 
   <footer class="wrap footer">
     <p id="time-note">Playtime counts time on a server minus time spent AFK.</p>
+    <p><button type="button" class="linklike" id="zone-change" hidden>Show my local time</button></p>
     <p>By <a href="https://www.patreon.com/Leshii413" rel="noopener">Leshii413</a>. Data refreshes every minute.</p>
   </footer>
 
   <noscript><p class="wrap">This page needs JavaScript to load the stats.</p></noscript>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=20261225" defer></script>
 </body>
 </html>

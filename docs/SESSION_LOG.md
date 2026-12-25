@@ -260,3 +260,22 @@ A screenshot of the live stats.baja75series.org page showing "On the dirt right 
 - Merged PR #2 into `main` (merge commit `fa16576`), retargeted PR #3 to `main` and merged it (`bd849c1`). Both were clean; regular merge commits keep the history. `main` is now PlayerCounter 2.1.0.
 - Tags and a release could not be created: `git push` of tags, the releases API and the git refs API all return HTTP 403 for this session type. Wrote `docs/RELEASE_NOTES_v2.1.0.md` so the owner can create the v2.1.0 release (and the v2.0.1 tag) on GitHub.
 - Updated HANDOFF.md (state: merged; tags pending) via a small PR from branch `handoff-after-merge`, merged into `main`; mirrored to the Project.
+
+## Session 3: 2026-12-25 (from the owner's Baja75 GPS chat)
+
+### Prompt 1 (2026-12-25 08:27)
+
+> The stats web page shows the st george timezone not the viewers location. Have it by default the UTC timezone of st george but prompt the website visited to access page location for accurate timezone reading
+
+### Prompt 2 (2026-12-25 08:27, sent while prompt 1 was in progress)
+
+> And then the page would reflect the time locally viewed
+
+**Found**: the live site runs an older build than `main` (before D33), so its heatmap never followed the visitor.
+
+**Decided**: D34 (start in St George time, ask, then show local time; browser time zone instead of geolocation).
+
+**Done**
+- `app.js`, `index.html`, `style.css`: question at the top, choice remembered, link in the footer, UTC offset in every label. `lib.php`, `api.php`, `config.sample.php`: `base_time_zone`, `base_time_zone_name`. Version numbers on the script and style links so browsers load the new files.
+- Tested in Chromium with Manila, Kolkata, New York, London and Denver visitors (labels, heatmap shift, remembered choice, switching back, phone width, no console errors); `tests/run_web_test.sh` OK (plugin upload part skipped: no Lua mock given). Plugin, client mod and Discord script unchanged and not re-tested.
+- Pushed to `web-visitor-time-zone`, PR opened. Not mirrored to the PlayerCounter claude.ai Project: this chat belongs to another Project.

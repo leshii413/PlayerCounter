@@ -214,6 +214,9 @@ pc_json(200, [
     'display_time_zone' => preg_match('#^[A-Za-z_]+(/[A-Za-z0-9_+\-]+){0,2}$#', (string) $config['display_time_zone'])
         ? (string) $config['display_time_zone'] : '',
     'display_time_zone_name' => pc_cut($config['display_time_zone_name'], 60),
+    'base_time_zone' => preg_match('#^[A-Za-z_]+(/[A-Za-z0-9_+\-]+){0,2}$#', (string) $config['base_time_zone'])
+        ? (string) $config['base_time_zone'] : '',
+    'base_time_zone_name' => pc_cut($config['base_time_zone_name'], 60),
     'servers' => $servers,
     'series' => $showNames ? [
         'month_key' => $seriesMonth,

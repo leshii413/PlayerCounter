@@ -33,8 +33,14 @@ return [
 
     // Time zone for every time shown on the page (graph, peak, "updated"),
     // as an IANA name, e.g. 'America/Denver' (St George, Utah: Mountain Time,
-    // daylight saving handled automatically). Empty = each visitor's own time.
+    // daylight saving handled automatically). Empty = the page starts in
+    // base_time_zone and asks each visitor whether to use their own.
     'display_time_zone' => '',
     // How that time zone is described on the page, e.g. 'St George, Utah time'.
     'display_time_zone_name' => '',
+
+    // Where the page starts when display_time_zone is empty. Empty = go straight
+    // to each visitor's own time without asking.
+    'base_time_zone' => 'America/Denver',
+    'base_time_zone_name' => 'St George, Utah time',
 ];

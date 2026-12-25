@@ -11,7 +11,7 @@
 #
 # Defaults match the live setup (HANDOFF.md D21-D33): site URL
 # https://stats.baja75series.org/ingest.php, data_dir one level above the site
-# folder, visitor-local times on the site, servers on St George, Utah time.
+# folder, St George times on the site with a local-time choice, servers on St George, Utah time.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/deploy-out}"
@@ -55,7 +55,8 @@ return [
     'show_player_names' => true,
     'leaderboard_size' => 15,
 
-    // Times on the page are shown in each visitor's own time zone.
+    // The page starts in St George, Utah time and asks each visitor whether to
+    // show their own local time.
     // (Set e.g. 'America/Denver' to show everyone St George, Utah time.)
     'display_time_zone' => '',
     'display_time_zone_name' => '',

@@ -70,7 +70,7 @@ In cPanel, open **Select PHP Version** (or **MultiPHP Manager**) and pick PHP 8.
    ```
 
    This puts it in `/home/<cpanel user>/playercounter-data`, which the web server never serves.
-4. Optional: `site_title`, `show_player_names` (`false` = totals and graphs only), `leaderboard_size`, `display_time_zone` and `display_time_zone_name`. By default (empty) every time on the page, including the heatmap and "last seen" dates, is shown in each visitor's own time zone. Set an IANA name such as `'America/Denver'` (and a label like `'St George, Utah time'`) to show everyone the same zone instead.
+4. Optional: `site_title`, `show_player_names` (`false` = totals and graphs only), `leaderboard_size`, `display_time_zone` and `display_time_zone_name`. By default (empty) the page starts in St George, Utah time (`base_time_zone`) and asks each visitor whether to show every time, including the heatmap and "last seen" dates, in their own time zone. Set an IANA name such as `'America/Denver'` (and a label like `'St George, Utah time'`) to show everyone the same zone instead.
 
 ### 6. Point the BeamMP servers at the site
 

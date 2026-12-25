@@ -417,3 +417,12 @@ h3 {
     to { transform: none; opacity: 1; }
   }
 }
+
+/* Time zone question -------------------------------------------------------- */
+.zone-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-top: 18px; }
+.zone-ask[hidden] { display: none; }
+.zone-ask p { margin: 0; flex: 1 1 320px; }
+.zone-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.zone-buttons button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border: 2px solid var(--ink); border-radius: var(--radius-small); background: transparent; color: var(--ink); cursor: pointer; }
+.zone-buttons button.primary { background: var(--plate); color: #1D2522; }
+.linklike { font: inherit; padding: 6px 0; border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; }
