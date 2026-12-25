@@ -75,7 +75,7 @@
   }
   // Offset from UTC in hours right now: of a zone, or ("") the browser's own.
   function offsetHours(tz) {
-    var now = new Date();
+    var now = new Date(Math.floor(Date.now() / 60000) * 60000);   // whole minutes: the parts below have no seconds
     if (tz) {
       try {
         var parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit",
