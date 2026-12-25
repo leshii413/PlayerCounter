@@ -5,11 +5,11 @@
 > prompt-by-prompt history is in [`docs/SESSION_LOG.md`](docs/SESSION_LOG.md).
 > **Update both files in the same commit as any change you push** (rules in [`CLAUDE.md`](CLAUDE.md)).
 
-Last updated: 2026-12-25 08:45 (session 3, from the owner's Baja75 chat: website time zone question, branch `web-visitor-time-zone`)
+Last updated: 2026-12-25 16:00 (session 3, from the owner's Baja75 chat: PR #5 player search and PR #6 time zone question merged to `main`; the live site still needs the upload, see §6 item 13)
 
 ## 0. Taking over? Start here
 
-1. Read §2 (state) and §6 (open items); skim the decision table in §5 (D1–D33) before changing behaviour.
+1. Read §2 (state) and §6 (open items); skim the decision table in §5 (D1–D35) before changing behaviour.
 2. `main` holds 2.1.0 (PRs #2 and #3 merged 2026-10-27). Start new work on a branch off `main` and open a PR; check open PRs with `gh api repos/leshii413/PlayerCounter/pulls`.
 3. Set up the test tools (§7): Lua 5.3 build, the `beamng-beammp-dev` skill's `mock_beammp.lua`, LuaJIT, PHP 7.4+, Python 3. Run every suite before and after your change.
 4. The owner wants ready-to-upload packages with **no editing**. To rebuild them after a change use `tools/build_deploy_zips.sh` (needs the owner's secret in `PC_SECRET`; without it a new secret is generated and BOTH zips must be redeployed). Deliver the zips privately; never commit them.
@@ -34,6 +34,7 @@ Research on similar tools and the feature roadmap: claude.ai doc "BeamMP Tools L
 | Plugin version | 2.1.0 on `playercounter-2.1` (`PLUGIN_VERSION` in `main.lua`); Discord script 2.1.0; `live.json` schema 2. |
 | Tested offline | Yes: 45/45 + 49/49 plugin checks (BeamMP mock, Lua 5.3), 7/7 client-mod checks (LuaJIT, stubbed game API), Discord script end to end vs fake panel + fake Discord incl. multipart graph upload, website end to end 20/20 (PHP 8.3 built-in server; content, privacy, merging, forged/old/replayed uploads), page screenshots desktop/mobile/dark with no console errors or horizontal scroll. |
 | Tested live | **Partly.** The website is live on Namecheap and at least one BeamMP server uploads to it with the St George calendar (2026-10-27). Not yet live-tested: the client mod in BeamNG, AFK in real play, and the Discord status script. |
+| Website player search | Branch `web-player-search` (PR open, not merged): a "Find a player" box on the stats page (`web/public/app.js`, `index.html`, `style.css`). Searches players online now and everyone in the server and series leaderboards; no API or plugin change. Tested: `tests/run_web_test.sh` OK; browser check at 390 px. Plugin suites not run this session (no Lua 5.3 on the machine). |
 | Website hosting | stats.baja75series.org is **live** on the owner's Namecheap shared hosting, and at least one BeamMP server is uploading with the St George calendar (owner screenshots, 2026-10-27 14:10). Owner received ready-to-extract zips (2026-10-27): `stats.baja75series.org-site.zip` (site + filled `config.php`) and `BeamMP-server-files.zip` (main.lua, `data/website.json`, client mod) plus `SETUP-INSTRUCTIONS.md`. The shared secret exists **only in those zips** (generated in-session, never committed, not in the Project or memory); a new session cannot recover it and should generate a new one for both sides if needed. |
 
 ### Live deployment (2026-10-27)
@@ -160,7 +161,8 @@ Resources/Server/PlayerCounter/data/
 | D31 | Time zone = St George, Utah (US Mountain): plugin `utc_offset_hours` -7 + `dst` "us" (new US/EU DST rules in Lua, `time_zone_name`); website shows all times in `America/Denver` for every visitor (`display_time_zone`). Both preset in the owner's zips (server zip now ships `data/config.json`; re-extracting it overwrites that file). | Owner's request (2026-10-27); a fixed offset would be an hour off half the year. |
 | D32 | Website shows times in each visitor's own time zone (`display_time_zone` empty in the owner's config.php); the plugin calendar stays St George, Utah (heatmap labelled with it). Supersedes the website half of D31. | Owner's request (2026-10-27 13:57). |
 | D33 | Every time on the website follows the visitor's zone: graph, peak, updated, heatmap (rotated in the browser from the server calendar), leaderboard last-seen dates (api.php sends full UTC timestamps). Only Today/month/year totals use the server calendar and the page says so. | Owner's request (2026-10-27 14:11). |
-| D34 | The website starts in St George, Utah time (`base_time_zone`, default in `lib.php`, so existing `config.php` files need no change) and asks each visitor whether to show their own time zone; remembered in localStorage, changeable in the footer. Uses the browser's time zone, not geolocation: coordinates would still need a zone lookup and a permission prompt, and the browser already knows the zone. Supersedes the default in D32/D33; the conversions of D33 stay. | Owner's request (2026-12-25 08:27). |
+| D34 | Player search is client-side on the data `api.php` already sends (online players + leaderboards). Not a full player index: a player outside the top `leaderboard_size` boards is not found. A full index would need the plugin to export every player (not done). | Owner asked for a search bar with no new server data; keeps the plugin and deployed zips unchanged. |
+| D35 | The website starts in St George, Utah time (`base_time_zone`, default in `lib.php`, so existing `config.php` files need no change) and asks each visitor whether to show their own time zone; remembered in localStorage, changeable in the footer. Uses the browser's time zone, not geolocation: coordinates would still need a zone lookup and a permission prompt, and the browser already knows the zone. Supersedes the default in D32/D33; the conversions of D33 stay. | Owner's request (2026-12-25 08:27). |
 
 ## 6. Open items / next steps
 
@@ -174,8 +176,9 @@ Resources/Server/PlayerCounter/data/
 8. Remaining roadmap (research doc): BeamJoy race/event stats, better retention measures (second-session return, day-7/30, cohorts, activity labels), vehicle/mod usage stats, network-wide totals, milestone posts and offline role ping, player profiles + `/stats <player>`, friend alerts, scheduled messages, privacy tools, public stats page; plus improvements: split `joins.csv` monthly, move player records out of `stats.json`, DST-aware calendar, uptime/unclean-shutdown tracking, public server list fallback in the Discord script.
 9. Possible: add vanilla names for more BeamNG models / Baja75 mod vehicles in `VEHICLE_NAMES` or the config's `vehicle_names`.
 10. Possible: per-server channel/thread support already exists (`webhook_url` per server, `thread_id` query kept); not tested on real Discord threads.
-11. **Live site is behind the repo** (found 2026-12-25): its `app.js`/`api.php` were the build before D33 (heatmap in St George time, dates without time). `stats-site-time-zone-update.zip` (all site files except `config.php` and data) was sent to the owner; check https://stats.baja75series.org after the upload.
-12. PR #5 (`web-player-search`) is still open; it also touches `index.html`, `app.js`, `style.css`.
+11. **Vehicle names for the site (owner's CarpMP screenshots, 2026-10-28)**: not on `VEHICLES` in `app.js`: Cherrier FCV, Hirochi Sunburst, SP Dunekicker, Hirochi HT-55, FPV Wydra, Percheron. Needs the BeamNG model key for each (the screenshots show display names only); add them to `VEHICLES` once known.
+12. **CarpMP economy figures** (payouts, $/min, trades, from info.carpmp.com/economy) are not part of PlayerCounter; no data feed available. Only a manual snapshot would be possible, and the owner has not asked for it.
+13. **Live site is behind the repo** (found 2026-12-25): its `app.js`/`api.php` were the build before D33 (heatmap in St George time, dates without time). `stats-site-update.zip` (time zone question and player search; all site files except `config.php` and data) was sent to the owner; check https://stats.baja75series.org after the upload.
 
 ## 7. How to verify after any change
 

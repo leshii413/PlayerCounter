@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- **Find a player:** a search box on the website for players online now and everyone on the leaderboards.
+
 ### Changed
 - **Website time zone:** the page starts in St George, Utah time and asks each visitor whether to show their own local time (taken from the browser; no location permission). The answer is remembered in that browser and can be changed at the bottom of the page. Every label names the UTC offset. New optional settings `base_time_zone` / `base_time_zone_name` in `config.php`; `base_time_zone` empty = local time at once, without asking. `display_time_zone` still fixes one zone for everyone.
 
