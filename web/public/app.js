@@ -28,12 +28,35 @@
   var lastCounts = {};     // server key -> player count, to animate changes
   var data = null;
 
-  // Times on the page: the site's display time zone (config.php), else the
-  // visitor's own. Falls back to local time if the browser lacks the zone.
+  // Times on the page. display_time_zone (config.php) fixes one zone for everyone.
+  // Otherwise the page starts in base_time_zone (St George, Utah) and asks the
+  // visitor whether to use their own. The browser already knows its time zone, so
+  // no location permission is needed. The answer is remembered in this browser.
+  var CHOICE_KEY = "pc_time_zone";
+  var choice = null;   // "local" | "base" | null = not asked yet
+  try { choice = localStorage.getItem(CHOICE_KEY); } catch (e) { /* storage blocked: ask again next visit */ }
+  function choose(v) {
+    choice = v;
+    try { localStorage.setItem(CHOICE_KEY, v); } catch (e) { /* holds until the page is closed */ }
+    render();
+  }
+  // The zone in use as an IANA name, or "" = the browser's own.
+  function zone() {
+    if (!data) return "";
+    if (data.display_time_zone) return data.display_time_zone;
+    return choice === "local" ? "" : (data.base_time_zone || "");
+  }
+  function visitorZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; }
+  }
+  function utcLabel(hours) {
+    var m = Math.round(Math.abs(hours) * 60), mm = m % 60;
+    return "UTC" + (m === 0 ? "" : (hours < 0 ? "\u2212" : "+") + Math.floor(m / 60) + (mm ? ":" + (mm < 10 ? "0" : "") + mm : ""));
+  }
   function tzOpts(extra) {
     var o = {};
     Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
-    if (data && data.display_time_zone) o.timeZone = data.display_time_zone;
+    if (zone()) o.timeZone = zone();
     return o;
   }
   function fmtTime(date, extra) {
@@ -50,12 +73,12 @@
       return { h: date.getHours(), m: date.getMinutes() };
     }
   }
-  // The viewer's offset from UTC in hours right now (or the display zone's).
-  function viewerOffsetHours() {
-    var now = new Date();
-    if (data && data.display_time_zone) {
+  // Offset from UTC in hours right now: of a zone, or ("") the browser's own.
+  function offsetHours(tz) {
+    var now = new Date(Math.floor(Date.now() / 60000) * 60000);   // whole minutes: the parts below have no seconds
+    if (tz) {
       try {
-        var parts = new Intl.DateTimeFormat("en-GB", { timeZone: data.display_time_zone, year: "numeric", month: "2-digit",
+        var parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit",
           day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
         var g = function (t) { return Number((parts.filter(function (p) { return p.type === t; })[0] || {}).value); };
         return Math.round((Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute")) - now.getTime()) / 60000) / 60;
@@ -69,10 +92,34 @@
     try { return d.toLocaleDateString([], tzOpts({ year: "numeric", month: "short", day: "numeric" })); }
     catch (e) { return d.toLocaleDateString(); }
   }
+  function baseName() { return data.base_time_zone_name || String(data.base_time_zone).replace(/_/g, " "); }
   function zoneName() {
-    if (data && data.display_time_zone_name) return data.display_time_zone_name;
-    if (data && data.display_time_zone) return data.display_time_zone.replace(/_/g, " ");
-    return "your local time";
+    var tz = zone(), name = "your local time";
+    if (data.display_time_zone) name = data.display_time_zone_name || tz.replace(/_/g, " ");
+    else if (tz) name = baseName();
+    return name + " (" + utcLabel(offsetHours(tz)) + ")";
+  }
+
+  // The question at the top, until answered. Not asked when one zone is fixed for
+  // everyone or the visitor's clock already agrees with it.
+  function renderZone() {
+    var box = document.getElementById("zone-ask"), link = document.getElementById("zone-change");
+    var can = !data.display_time_zone && !!data.base_time_zone;
+    var differs = can && offsetHours("") !== offsetHours(data.base_time_zone);
+    var ask = differs && choice !== "local" && choice !== "base";
+    box.hidden = !ask;
+    if (ask && !box.firstChild) {
+      var mine = visitorZone().split("/").pop().replace(/_/g, " ");
+      var yes = h("button.primary", { type: "button", text: "Use my local time" });
+      var no = h("button", { type: "button", text: "Keep " + baseName() });
+      yes.addEventListener("click", function () { choose("local"); });
+      no.addEventListener("click", function () { choose("base"); });
+      box.appendChild(h("p", null, "Times are shown in " + zoneName() + ". Show them in your local time" +
+        (mine ? " (" + mine + ", " + utcLabel(offsetHours("")) + ")" : "") + " instead?"));
+      box.appendChild(h("div.zone-buttons", null, yes, no));
+    }
+    link.hidden = !differs || ask;
+    link.textContent = choice === "local" ? "Show " + baseName() : "Show my local time";
   }
 
   // DOM helper: h("tag.class", {attr}, children...)
@@ -273,7 +320,7 @@
   // server's current UTC offset). Shifted here into the viewer's time zone;
   // half-hour zones round to the nearest hour.
   function heatmap(values, offset, calendarName) {
-    var shift = Math.round(viewerOffsetHours() - offset);
+    var shift = Math.round(offsetHours(zone()) - offset);
     if (values && values.length === 168 && shift !== 0) {
       var moved = new Array(168);
       for (var i = 0; i < 168; i++) moved[(((i + shift) % 168) + 168) % 168] = values[i];
@@ -418,17 +465,108 @@
 
   // Load --------------------------------------------------------------------------
 
+  // Player search ----------------------------------------------------------------
+
+  var searchQuery = "";
+
+  function vehicleText(p) {
+    if (p.driving && !p.driving.own) return "Watching " + (p.driving.owner || "another player") + " (" + vehicleName(p.driving) + ")";
+    if (p.driving) return vehicleName(p.driving);
+    if (p.vehicles && p.vehicles.length) return p.vehicles.slice(0, 3).map(vehicleName).join(", ");
+    return "On foot";
+  }
+
+  // Every player the page knows about, keyed by lower-case name: who is online,
+  // the series boards and each server's board.
+  function buildPlayerIndex(json) {
+    var index = {};
+    function entry(name) {
+      var key = String(name || "").trim().toLowerCase();
+      if (!key) return null;
+      if (!index[key]) index[key] = { name: String(name).trim(), online: [], servers: [], series: null, month: null };
+      return index[key];
+    }
+    var series = json.series || {};
+    (series.all_time || []).forEach(function (r) {
+      var e = entry(r.name);
+      if (e) e.series = { playtime: r.playtime_seconds, joins: r.joins, servers: r.servers, last_seen: r.last_seen };
+    });
+    (series.month || []).forEach(function (r) {
+      var e = entry(r.name);
+      if (e) e.month = { playtime: r.playtime_seconds, joins: r.joins };
+    });
+    json.servers.forEach(function (sv) {
+      (sv.players || []).forEach(function (p) {
+        var e = entry(p.name);
+        if (e) e.online.push({ server: sv.name, session: p.session_seconds, afk: p.afk, vehicle: vehicleText(p) });
+      });
+      if (sv.leaderboard) {
+        (sv.leaderboard.all_time || []).forEach(function (r) {
+          var e = entry(r.name);
+          if (e) e.servers.push({ server: sv.name, playtime: r.playtime_seconds, joins: r.joins, last_seen: r.last_seen });
+        });
+      }
+    });
+    return index;
+  }
+
+  function playerCard(p) {
+    var facts = [];
+    if (p.series) {
+      facts.push(h("li", null, "All time ", h("strong", { text: duration(p.series.playtime) }),
+        " over " + p.series.servers + (p.series.servers === 1 ? " server" : " servers") + ", " + n(p.series.joins) + " joins"));
+      facts.push(h("li", { text: "Last seen " + (p.series.last_seen ? fmtDate(p.series.last_seen) : "?") }));
+    }
+    if (p.month) facts.push(h("li", null, "This month ", h("strong", { text: duration(p.month.playtime) })));
+    var online = p.online.map(function (o) {
+      return h("li", null, h("span.status.status-online", { text: "Online" }), " on " + o.server + ": " + o.vehicle +
+        ", " + duration(o.session) + (o.afk ? " (AFK)" : ""));
+    });
+    var perServer = p.servers.map(function (s) {
+      return h("li", null, s.server + ": " + duration(s.playtime) + ", " + n(s.joins) + " joins" +
+        (s.last_seen ? ", last seen " + fmtDate(s.last_seen) : ""));
+    });
+    return h("article.player-card", null,
+      h("h3", { text: p.name }),
+      h("ul.search-facts", null, online, facts),
+      perServer.length ? h("ul.search-servers", { "aria-label": "Playtime per server" }, perServer) : null);
+  }
+
+  function drawSearch(json) {
+    var box = document.getElementById("search-results");
+    box.textContent = "";
+    var q = searchQuery.trim().toLowerCase();
+    if (!q) return;
+    var index = buildPlayerIndex(json);
+    var hits = Object.keys(index).filter(function (k) { return k.indexOf(q) !== -1; });
+    hits.sort(function (a, b) {
+      var ea = a === q ? 0 : 1, eb = b === q ? 0 : 1;
+      return ea - eb || (a < b ? -1 : a > b ? 1 : 0);
+    });
+    if (!hits.length) {
+      box.appendChild(h("p.empty-note", { text: "No player matching \"" + searchQuery.trim() + "\" is online or on the leaderboards." }));
+      return;
+    }
+    hits.slice(0, 20).forEach(function (k) { box.appendChild(playerCard(index[k])); });
+    if (hits.length > 20) box.appendChild(h("p.empty-note", { text: "Showing the first 20 of " + hits.length + " matches. Type more of the name." }));
+  }
+
+  function renderSearch(json) {
+    var section = document.getElementById("search-section");
+    section.hidden = !json.show_player_names;
+    if (json.show_player_names) drawSearch(json);
+  }
+
   function render() {
     document.title = data.title;
     document.getElementById("site-title").textContent = data.title;
-    var local = !data.display_time_zone;
     document.getElementById("updated").textContent = "Updated " + fmtTime(new Date(data.generated_unix * 1000), { hour: "numeric", minute: "2-digit" }) +
-      (local ? "" : " " + zoneName()) + ", refreshes every minute";
-    document.getElementById("time-note").textContent = "Playtime counts time on a server minus time spent AFK. " +
-      (local ? "All times are shown in your own time zone."
-             : "All times are " + zoneName() + ".");
+      ", " + zoneName() + ". Refreshes every minute";
+    document.getElementById("time-note").textContent = "Playtime counts time on a server minus time spent AFK. All times are in " + zoneName() + ".";
+    renderZone();
     renderPlates(data.servers);
     renderSeries(data.series);
+    renderSearch(data);
     var box = document.getElementById("servers");
     box.textContent = "";
     data.servers.forEach(function (sv) { box.appendChild(renderServer(sv)); });
@@ -445,6 +583,14 @@
         document.getElementById("updated").textContent = "Couldn't load stats: " + err.message + ". Retrying in a minute.";
       });
   }
+
+  document.getElementById("zone-change").addEventListener("click", function () { choose(choice === "local" ? "base" : "local"); });
+  var searchInput = document.getElementById("player-search");
+  searchInput.addEventListener("input", function () {
+    searchQuery = searchInput.value;
+    if (data) drawSearch(data);
+  });
+  document.getElementById("search-form").addEventListener("submit", function (e) { e.preventDefault(); });
 
   load();
   setInterval(function () { if (!document.hidden) load(); }, REFRESH_MS);

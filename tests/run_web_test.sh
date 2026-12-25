@@ -51,6 +51,7 @@ watcher = [p for p in by["aaaa"]["players"] if p["name"] == "@everyone"][0]
 check(watcher["driving"]["own"] is False and watcher["driving"]["owner"] == "Leshii413", "watching another player kept")
 check(any(p["afk"] for p in by["aaaa"]["players"]), "AFK flag kept")
 check(len(by["aaaa"]["graph"]["values"]) == 288 and len(by["aaaa"]["heatmap"]) == 168, "graph and heatmap published")
+check(api["display_time_zone"] == "" and api["base_time_zone"] == "America/Denver", "page starts in St George time without a config change")
 check(by["aaaa"]["calendar_utc_offset_hours"] == 8, "calendar offset published")
 s_all = api["series"]["all_time"]
 top = s_all[0]

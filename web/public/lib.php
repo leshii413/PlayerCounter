@@ -27,6 +27,8 @@ function pc_config()
         'leaderboard_size' => 15,
         'display_time_zone' => '',
         'display_time_zone_name' => '',
+        'base_time_zone' => 'America/Denver',
+        'base_time_zone_name' => 'St George, Utah time',
     ];
     return $config;
 }

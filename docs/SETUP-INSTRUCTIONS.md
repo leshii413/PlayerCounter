@@ -1,6 +1,6 @@
 # PlayerCounter 2.1.0: upload and go
 
-Two zips, nothing to edit. They share the same secret, so they work together as they are. Stats use **St George, Utah time** (US Mountain Time, daylight saving included): days and months roll over at St George midnight. Everything on the website, including the busy-hours grid and "last seen" dates, is shown in each visitor's own time zone; only the Today / month / year totals follow St George's calendar.
+Two zips, nothing to edit. They share the same secret, so they work together as they are. Stats use **St George, Utah time** (US Mountain Time, daylight saving included): days and months roll over at St George midnight. Everything on the website, including the busy-hours grid and "last seen" dates, starts in St George time and switches to the visitor's own time zone when they choose it at the top of the page; only the Today / month / year totals follow St George's calendar.
 
 | Zip | Goes to |
 |---|---|
